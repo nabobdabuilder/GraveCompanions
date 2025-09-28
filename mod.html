@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #0a0a0a;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            font-family: 'Courier New', monospace;
+        }
+        body.loaded {
+            opacity: 1;
+        }
+        #gameCanvas {
+            display: block;
+        }
+    </style>
+    <audio id="backgroundMusic" loop>
+        <source src="audio.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow's Sacrifice</title>
+<style>
+body {
+    margin: 0;
+    padding: 0;
+    background: #0a0a0a;
+    overflow: hidden;
+    font-family: 'Courier New', monospace;
+}
+
+canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: -moz-crisp-edges;
+    image-rendering: crisp-edges;
+}
+
+.ui {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: #fff;
+    z-index: 10;
+    font-size: 14px;
+}
+
+.health-container {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    gap: 10px;
+}
+
+.health-masks {
+    display: flex;
+    gap: 3px;
+    flex-wrap: wrap; 
+    max-width: 275px; 
+}
+
+.health-mask {
+    width: 20px;
+    height: 20px;
+    background: radial-gradient(circle, #444 30%, #222 70%);
+    border: 2px solid #666;
+    border-radius: 50%;
+    position: relative;
+}
+
+.health-mask.filled::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(circle, #ff6b6b 30%, #ff4444 70%);
+    border-radius: 50%;
+    box-shadow: 0 0 8px rgba(255, 107, 107, 0.6);
+}
+
+.soul-meter {
+    width: 100px;
+    height: 8px;
+    background: #333;
+    border: 1px solid #666;
+    position: relative;
+    margin-left: 20px;
+}
+
+.soul-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4fc3f7, #29b6f6);
+    width: 0%;
+    transition: width 0.3s;
+    box-shadow: 0 0 10px rgba(79, 195, 247, 0.5);
+}
+
+.game-stats {
+    color: #ccc;
+    font-size: 12px;
+    margin-bottom: 15px;
+}
+
+.friends-panel {
+    background: rgba(0, 0, 0, 0.1);
+    border: 2px solid #666;
+    padding: 15px;
+    margin-top: 20px;
+    border-radius: 8px;
+    min-width: 250px;
+}
+
+.friend {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px solid #444;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.friend:hover {
+    border-color: #888;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.friend.sacrificed {
+    opacity: 0.3;
+    border-color: #666;
+    cursor: not-allowed;
+}
+
+.friend.sacrificed:hover {
+    border-color: #666;
+    background: none;
+}
+
+.friend-avatar {
+    width: 30px;
+    height: 30px;
+    background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+    border-radius: 50%;
+    margin-right: 12px;
+    border: 2px solid #fff;
+}
+
+.friend-info h4 {
+    margin: 0 0 4px 0;
+    color: #fff;
+    font-size: 14px;
+}
+
+.friend-info p {
+    margin: 0;
+    color: #aaa;
+    font-size: 9.5px;
+}
+
+.sacrifice-button {
+    margin-left: auto;
+    background: #ff4444;
+    border: none;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.sacrifice-button:hover {
+    background: #ff6666;
+}
+
+.sacrifice-button:disabled {
+    background: #666;
+    cursor: not-allowed;
+}
+
+.keybind-label {
+    color: #aaa;
+    font-size: 12px;
+    margin-left: 8px;
+}
+
+.abilities-panel {
+    background: rgba(0, 0, 0, 0.1);
+    border: 2px solid #666;
+    padding: 15px;
+    margin-top: 15px;
+    border-radius: 8px;
+    min-width: 250px;
+}
+
+.ability {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+    padding: 6px;
+    border-radius: 4px;
+    background: rgba(76, 195, 247, 0.1);
+}
+
+.ability.disabled {
+    background: rgba(100, 100, 100, 0.1);
+    opacity: 0.5;
+}
+
+.ability-icon {
+    width: 20px;
+    height: 20px;
+    background: #4fc3f7;
+    border-radius: 3px;
+    margin-right: 10px;
+}
+
+.ability-text {
+    color: #fff;
+    font-size: 12px;
+}
+
+.controls {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    color: #aaa;
+    font-size: 11px;
+    opacity: 0.8;
+    line-height: 1.4;
+}
+
+.wave-info {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    color: #fff;
+    font-size: 16px;
+    text-align: right;
+}
+
+.wave-warning {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #ff4444;
+    font-size: 32px;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 1s;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    pointer-events: none;
+}
+
+.wave-warning.show {
+    opacity: 1;
+}
+
+.dialogue-box {
+    position: absolute;
+    bottom: 15%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.2);
+    color: #e0e0e0;
+    padding: 10px 20px;
+    border-radius: 8px;
+    border-top: 2px solid #ff4444;
+    font-size: 18px;
+    font-style: italic;
+    opacity: 0;
+    transition: opacity 0.4s ease-in-out;
+    z-index: 100;
+    max-width: 70%;
+    text-align: center;
+    pointer-events: none;
+}
+
+.dialogue-box.show {
+    opacity: 1;
+}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="ui">
+<div class="health-container">
+    <div class="health-masks" id="healthMasks"></div>
+    
+</div>
+<div class="game-stats">
+    <div>Enemies Defeated: <span id="killCount">0</span></div>
+</div>
+
+<div class="friends-panel">
+    <h3 style="margin-top: 0; color: #fff;">Companions</h3>
+    <div id="friendsList">
+        <div class="friend" data-friend="swift">
+            <div class="friend-avatar" style="background: linear-gradient(45deg, #ff6b6b, #ff8e53);"></div>
+            <div class="friend-info">
+                <h4>Swift Runner</h4>
+                <p>Grants: Dash</p>
+            </div>
+            <button class="sacrifice-button">Sacrifice</button>
+            <span class="keybind-label">(1)</span>
+        </div>
+        <div class="friend" data-friend="titan">
+            <div class="friend-avatar" style="background: linear-gradient(45deg, #4ecdc4, #44a08d);"></div>
+            <div class="friend-info">
+                <h4>Titan Warrior</h4>
+                <p>Grants: Massive Attack Range</p>
+            </div>
+            <button class="sacrifice-button">Sacrifice</button>
+            <span class="keybind-label">(2)</span>
+        </div>
+        <div class="friend" data-friend="healer">
+            <div class="friend-avatar" style="background: linear-gradient(45deg, #a8e6cf, #88d8a3);"></div>
+            <div class="friend-info">
+                <h4>Life Keeper</h4>
+                <p>Grants: Soul Healing Ability</p>
+            </div>
+            <button class="sacrifice-button">Sacrifice</button>
+            <span class="keybind-label">(3)</span>
+        </div>
+    </div>
+</div>
+
+<div class="abilities-panel">
+    <h3 style="margin-top: 0; color: #fff;">Abilities</h3>
+    <div class="ability disabled" id="dashAbility">
+        <div class="ability-icon"></div>
+        <div class="ability-text">Spacebar: Dash (Swift Runner's Gift)</div>
+    </div>
+
+    <div class="ability disabled" id="megaAttackAbility">
+        <div class="ability-icon"></div>
+        <div class="ability-text">Hold Click: Mega Attack (Titan's Gift)</div>
+    </div>
+    <div class="ability disabled" id="healAbility">
+        <div class="ability-icon"></div>
+        <div class="ability-text">Double Healing from Hearts</div>
+    </div>
+</div>
+</div>
+
+<div class="wave-info">
+    <div>Wave: <span id="currentWave">1</span></div>
+</div>
+
+<div class="wave-warning" id="waveWarning">PREPARE FOR BATTLE!</div>
+<div id="dialogueBox" class="dialogue-box"></div>
+
+<div class="controls">
+WASD/Arrows: Move | Click: Attack | Hold Click: Charge Attack<br>
+Sacrifice companions to unlock powerful abilities!<br>
+Survive the 20 waves of demons.
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+
+const dialogue = {
+    apologies: {
+        swift: "I'm sorry, Swift. Your speed will not be in vain.",
+        titan: "Forgive me, Titan. Your strength is now mine.",
+        healer: "Rest now, Healer. Your life force will protect me."
+    },
+    banter: [
+        "Stay Down!",
+        "Dishonor among your family.",
+        "Your incompetence is shameful.",
+        "Back to the darkness with you.",
+        "Too slow.",
+        "Another one bites the dust.",
+        "Heh. Barely a challenge."
+    ]
+};
+
+let dialogueTimeout;
+
+function showDialogue(text, duration = 3000) {
+    const dialogueBox = document.getElementById('dialogueBox');
+    dialogueBox.textContent = text;
+    dialogueBox.classList.add('show');
+
+    if (dialogueTimeout) {
+        clearTimeout(dialogueTimeout);
+    }
+
+    dialogueTimeout = setTimeout(() => {
+        dialogueBox.classList.remove('show');
+    }, duration);
+}
+const ctx = canvas.getContext('2d');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const backgroundMusic = document.getElementById('backgroundMusic');
+
+function playSound(src, volume = 0.7) {
+    const sound = new Audio(src);
+    sound.volume = volume;
+    sound.play().catch(e => console.error("Error playing sound:", e));
+}
+
+function startBackgroundMusic() {
+    const playPromise = backgroundMusic.play();
+    
+    if (playPromise !== undefined) {
+        playPromise.catch(error => {
+            document.addEventListener('click', () => {
+                backgroundMusic.play().catch(e => console.log('Audio play failed:', e));
+            }, { once: true });
+        });
+    }
+}
+
+window.addEventListener('load', startBackgroundMusic);
+
+const game = {
+    gameLoopRunning: false,
+    time: 0,
+    souls: 0,
+    kills: 0,
+    currentWave: 1,
+    enemiesInWave: 5,
+    enemiesLeft: 5,
+    enemiesSpawnedThisWave: 0,
+    waveStartTimer: 0,
+    particles: [],
+    hearts: [],
+    projectiles: [],
+    boss: null,
+    companions: [],
+    deadCompanions: [],
+    time: 0,
+    isNight: false,
+    shake: { x: 0, y: 0, intensity: 0 },
+    gameStarted: true
+};
+
+const player = {
+    x: canvas.width / 2,
+    y: canvas.height / 2,
+    width: 28,
+    height: 40,
+    vx: 0,
+    vy: 0,
+    health: 20,
+    maxHealth: 20,
+    isDead: false,
+    attacking: false,
+    chargeTime: 0,
+    dashCooldown: 0,
+    dashTime: 0,
+    animFrame: 0,
+    animTimer: 0,
+    state: 'idle',
+    healCooldown: 0,
+    invincibleTime: 0,
+    abilities: {
+        dash: false,
+        megaAttack: false,
+        heal: false
+    }
+};
+
+const keys = {};
+const mouse = { x: 0, y: 0, down: false, pressed: false };
+
+document.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'KeyE' && player.abilities.heal && player.healCooldown <= 0 && game.souls >= 3) {
+        healPlayer();
+    }
+    if (e.code === 'Space' && player.abilities.dash && player.dashCooldown <= 0) {
+        performDash();
+    }
+
+    if (e.code === 'Digit1') {
+        const friendElement = document.querySelector('.friend[data-friend="swift"]');
+        if (friendElement && game.companions.find(c => c.type === 'swift' && c.isAlive)) {
+            sacrificeCompanion('swift', friendElement);
+        }
+    }
+    if (e.code === 'Digit2') {
+        const friendElement = document.querySelector('.friend[data-friend="titan"]');
+        if (friendElement && game.companions.find(c => c.type === 'titan' && c.isAlive)) {
+            sacrificeCompanion('titan', friendElement);
+        }
+    }
+    if (e.code === 'Digit3') {
+        const friendElement = document.querySelector('.friend[data-friend="healer"]');
+        if (friendElement && game.companions.find(c => c.type === 'healer' && c.isAlive)) {
+            sacrificeCompanion('healer', friendElement);
+        }
+    }
+});
+
+document.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+    mouse.down = true;
+    mouse.pressed = true;
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+});
+
+canvas.addEventListener('mouseup', (e) => {
+    if (mouse.down && player.chargeTime > 30) {
+        performChargedAttack();
+    } else if (mouse.down && player.chargeTime < 30) {
+        performQuickAttack();
+    }
+    mouse.down = false;
+    player.chargeTime = 0;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - rect.left;
+    mouse.y = e.clientY - rect.top;
+});
+
+document.addEventListener('click', (e) => {
+    if (e.target.classList.contains('sacrifice-button')) {
+        const friendElement = e.target.closest('.friend');
+        const friendType = friendElement.dataset.friend;
+        
+        if (game.companions.find(c => c.type === friendType && c.isAlive)) {
+            sacrificeCompanion(friendType, friendElement);
+        }
+    }
+});
+
+const enemies = [];
+const spawnPoints = [
+    {x: -50, y: canvas.height / 2},
+    {x: canvas.width + 50, y: canvas.height / 2},
+    {x: canvas.width / 2, y: -50},
+    {x: canvas.width / 2, y: canvas.height + 50}
+];
+
+function sacrificeCompanion(friendType, friendElement) {
+    const companion = game.companions.find(c => c.type === friendType && c.isAlive);
+    if (!companion) return;
+
+    showDialogue(dialogue.apologies[friendType]);
+
+    player.maxHealth -= 4;
+    player.health = Math.min(player.health, player.maxHealth);
+    
+    companion.isAlive = false;
+    companion.vy = -5;
+    
+    const bloodPoolShape = [];
+    const poolSize = 30;
+    for (let i = 0; i < 10; i++) {
+        const angle = (i / 10) * Math.PI * 2;
+        const radius = poolSize / 2 + (Math.random() - 0.5) * 10;
+        bloodPoolShape.push({
+            x: companion.x + 14 + Math.cos(angle) * radius,
+            y: companion.y + 20 + Math.sin(angle) * radius
+        });
+    }
+
+    game.deadCompanions.push({x: companion.x, y: companion.y, type: companion.type, bloodPoolShape: bloodPoolShape});
+
+    friendElement.classList.add('sacrificed');
+    friendElement.querySelector('.sacrifice-button').disabled = true;
+    friendElement.querySelector('.sacrifice-button').textContent = 'Sacrificed';
+    
+    switch (friendType) {
+        case 'swift': player.abilities.dash = true; document.getElementById('dashAbility').classList.remove('disabled'); break;
+        case 'titan': player.abilities.megaAttack = true; document.getElementById('megaAttackAbility').classList.remove('disabled'); break;
+        case 'healer': player.abilities.heal = true; document.getElementById('healAbility').classList.remove('disabled'); break;
+    }
+
+    for (let i = 0; i < 30; i++) {
+        addParticle(companion.x, companion.y, 'sacrifice');
+    }
+    game.shake.intensity = 10;
+}
+
+function initializeCompanions() {
+    const companionTypes = [
+        { type: 'swift', color: '#88ccff' }, 
+        { type: 'titan', color: '#a8e6cf' }, 
+        { type: 'healer', color: '#ffeb3b' }
+    ];
+    for (let i = 0; i < companionTypes.length; i++) {
+        game.companions.push({
+            ...companionTypes[i],
+            x: player.x,
+            y: player.y,
+            angle: (i * 2 * Math.PI) / 3,
+            isAlive: true,
+            vy: 0
+        });
+    }
+}
+
+function updateCompanions() {
+    const orbitRadius = 60;
+    for (const companion of game.companions) {
+        if (companion.isAlive) {
+            companion.angle += 0.05;
+            const targetX = player.x + (player.width/2) - 14 + Math.cos(companion.angle) * orbitRadius;
+            const targetY = player.y + (player.height/2) - 20 + Math.sin(companion.angle) * orbitRadius;
+            companion.x += (targetX - companion.x) * 0.1;
+            companion.y += (targetY - companion.y) * 0.1;
+        } else {
+            companion.y += companion.vy;
+            companion.vy *= 0.99;
+        }
+    }
+}
+
+function updatePlayer() {
+    const prevState = player.state;
+    if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = Math.max(player.vx - 0.5, -4); if (player.state !== 'attacking') player.state = 'running'; }
+    else if (keys['KeyD'] || keys['ArrowRight']) { player.vx = Math.min(player.vx + 0.5, 4); if (player.state !== 'attacking') player.state = 'running'; }
+    else { player.vx *= 0.85; if (Math.abs(player.vx) < 0.15 && player.state !== 'attacking') player.state = 'idle'; }
+    if (keys['KeyW'] || keys['ArrowUp']) { player.vy = Math.max(player.vy - 0.5, -4); if (player.state !== 'attacking') player.state = 'running'; }
+    else if (keys['KeyS'] || keys['ArrowDown']) { player.vy = Math.min(player.vy + 0.5, 4); if (player.state !== 'attacking') player.state = 'running'; }
+    else { player.vy *= 0.85; if (Math.abs(player.vy) < 0.15 && player.state !== 'attacking') player.state = 'idle'; }
+    if (player.dashTime > 0) { player.dashTime--; player.state = 'dashing'; const dashDirection = Math.atan2(mouse.y - (player.y + player.height/2), mouse.x - (player.x + player.width/2)); player.vx = Math.cos(dashDirection) * 12; player.vy = Math.sin(dashDirection) * 12; }
+    if (mouse.pressed && player.dashTime === 0) { player.attacking = true; player.chargeTime = 0; player.state = 'attacking'; mouse.pressed = false; }
+    if (mouse.down && player.attacking) player.chargeTime++;
+    if (player.dashCooldown > 0) player.dashCooldown--;
+    if (player.healCooldown > 0) player.healCooldown--;
+    if (player.invincibleTime > 0) player.invincibleTime--;
+    player.animTimer++; if (player.animTimer >= 8) { player.animTimer = 0; player.animFrame = (player.animFrame + 1) % 4; }
+    player.x += player.vx; player.y += player.vy;
+    player.x = Math.max(0, Math.min(player.x, canvas.width - player.width)); player.y = Math.max(0, Math.min(player.y, canvas.height - player.height));
+}
+
+function performDash() {
+    if (player.dashCooldown > 0) return;
+    player.dashTime = 15;
+    player.dashCooldown = 120;
+    addParticle(player.x + player.width/2, player.y + player.height/2, 'dash');
+}
+
+function performQuickAttack() {
+    playSound('laser.mp3'); // Play sound on quick attack
+    const attackRange = 60;
+    const mouseAngle = Math.atan2(mouse.y - (player.y + player.height/2), mouse.x - (player.x + player.width/2));
+    const attackX = player.x + player.width/2 + Math.cos(mouseAngle) * 30;
+    const attackY = player.y + player.height/2 + Math.sin(mouseAngle) * 30;
+    attackEnemies(attackX, attackY, attackRange, 1);
+    addParticle(attackX, attackY, 'attack');
+}
+
+function performChargedAttack() {
+    playSound('laser.mp3'); // Play sound on charged attack
+    const baseRange = player.abilities.megaAttack ? 150 : 90;
+    const attackRange = baseRange + (player.chargeTime * 2);
+    const mouseAngle = Math.atan2(mouse.y - (player.y + player.height/2), mouse.x - (player.x + player.width/2));
+    const attackX = player.x + player.width/2 + Math.cos(mouseAngle) * 40;
+    const attackY = player.y + player.height/2 + Math.sin(mouseAngle) * 40;
+    const damage = player.abilities.megaAttack ? 4 : 2;
+    attackEnemies(attackX, attackY, attackRange, damage);
+    game.shake.intensity = player.abilities.megaAttack ? 15 : 8;
+    const particleCount = player.abilities.megaAttack ? 10 : 5;
+    for (let i = 0; i < particleCount; i++) {
+        const angle = mouseAngle + (Math.random() - 0.5) * 0.8;
+        const distance = Math.random() * attackRange;
+        const px = attackX + Math.cos(angle) * distance;
+        const py = attackY + Math.sin(angle) * distance;
+        addParticle(px, py, player.abilities.megaAttack ? 'megaAttack' : 'chargedAttack');
+    }
+}
+
+function attackEnemies(attackX, attackY, attackRange, damage) {
+    if (game.boss) {
+        const boss = game.boss;
+        const dist = Math.sqrt(Math.pow(boss.x - attackX, 2) + Math.pow(boss.y - attackY, 2));
+        if (dist < attackRange + boss.width / 2) {
+            boss.health -= damage;
+            const knockbackAngle = Math.atan2(boss.y - attackY, boss.x - attackX);
+            boss.x += Math.cos(knockbackAngle) * 15;
+            boss.y += Math.sin(knockbackAngle) * 15;
+            if (boss.health <= 0) {
+                game.kills++;
+                game.souls += 10;
+                game.enemiesLeft = 0;
+                for (let j = 0; j < 50; j++) addParticle(boss.x + boss.width/2, boss.y + boss.height/2, 'enemyDeath');
+                game.boss = null;
+            }
+        }
+        return;
+    }
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const dist = Math.sqrt(Math.pow(enemy.x - attackX, 2) + Math.pow(enemy.y - attackY, 2));
+        if (dist < attackRange + enemy.width/2) {
+            enemy.health -= damage;
+            const knockbackAngle = Math.atan2(enemy.y - attackY, enemy.x - attackX);
+            enemy.x += Math.cos(knockbackAngle) * 20;
+            enemy.y += Math.sin(knockbackAngle) * 20;
+            if (enemy.health <= 0) {
+                enemies.splice(i, 1);
+                game.kills++;
+                game.souls += 1;
+                game.enemiesLeft--;
+
+                if (Math.random() < 0.25) {
+                    const randomBanter = dialogue.banter[Math.floor(Math.random() * dialogue.banter.length)];
+                    showDialogue(randomBanter);
+                }
+
+                for (let j = 0; j < 5; j++) addParticle(enemy.x + enemy.width/2, enemy.y + enemy.height/2, 'enemyDeath');
+            }
+        }
+    }
+}
+
+function healPlayer() {
+    if (game.souls < 3 || player.health >= player.maxHealth) return;
+    game.souls -= 3;
+    player.health = Math.min(player.health + 2, player.maxHealth);
+    player.healCooldown = 180;
+    for (let i = 0; i < 8; i++) addParticle(player.x + player.width/2, player.y + player.height/2, 'heal');
+}
+
+function spawnEnemy() {
+    const spawnPoint = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
+    const enemyTypes = ['shadow', 'wraith', 'beast'];
+    const type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+    let enemy;
+    switch (type) {
+        case 'shadow': enemy = { x: spawnPoint.x, y: spawnPoint.y, width: 24, height: 24, health: 2, maxHealth: 2, speed: 2, type: 'shadow' }; break;
+        case 'wraith': enemy = { x: spawnPoint.x, y: spawnPoint.y, width: 20, height: 20, health: 1, maxHealth: 1, speed: 4, type: 'wraith' }; break;
+        case 'beast': enemy = { x: spawnPoint.x, y: spawnPoint.y, width: 32, height: 32, health: 4, maxHealth: 4, speed: 1, type: 'beast' }; break;
+    }
+    enemies.push(enemy);
+}
+
+function spawnBoss(wave) {
+    if (wave === 10) {
+        game.boss = { x: canvas.width / 2, y: 100, width: 64, height: 64, health: 40, maxHealth: 40, speed: 1.5, type: 'boss', attackCooldown: 120 };
+    } else if (wave === 20) {
+        game.boss = { x: canvas.width / 2, y: 100, width: 96, height: 96, health: 100, maxHealth: 100, speed: 2, type: 'boss', attackCooldown: 90 };
+    }
+}
+
+function spawnHeart() {
+    const heart = { x: Math.random() * (canvas.width - 40) + 20, y: Math.random() * (canvas.height - 40) + 20, width: 16, height: 16, spawnTime: game.time };
+    game.hearts.push(heart);
+}
+
+function updateEnemies() {
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const enemy = enemies[i];
+        const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+        enemy.x += Math.cos(angle) * enemy.speed;
+        enemy.y += Math.sin(angle) * enemy.speed;
+        enemy.x = Math.max(0, Math.min(enemy.x, canvas.width - enemy.width));
+        enemy.y = Math.max(0, Math.min(enemy.y, canvas.height - enemy.height));
+        if (player.x + player.width > enemy.x && player.x < enemy.x + enemy.width && player.y + player.height > enemy.y && player.y < enemy.y + enemy.height) {
+            if (player.dashTime === 0 && player.invincibleTime <= 0) {
+                player.health = Math.max(0, player.health - 1);
+                player.invincibleTime = 60;
+                const knockbackAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+                player.x += Math.cos(knockbackAngle) * 15;
+                player.y += Math.sin(knockbackAngle) * 15;
+                game.shake.intensity = 8;
+                addParticle(player.x + player.width/2, player.y + player.height/2, 'damage');
+                const enemyKnockbackAngle = Math.atan2(enemy.y - player.y, enemy.x - player.x);
+                enemy.x += Math.cos(enemyKnockbackAngle) * 10;
+                enemy.y += Math.sin(enemyKnockbackAngle) * 10;
+                enemy.health -= 1;
+                if (enemy.health <= 0) {
+                    enemies.splice(i, 1);
+                    game.kills++;
+                    game.souls++;
+                    game.enemiesLeft--;
+                }
+            }
+        }
+    }
+}
+
+function updateBoss() {
+    if (!game.boss) return;
+
+    const boss = game.boss;
+    const angle = Math.atan2(player.y - boss.y, player.x - boss.x);
+    boss.x += Math.cos(angle) * boss.speed;
+    boss.y += Math.sin(angle) * boss.speed * 0.5;
+
+    boss.attackCooldown--;
+    if (boss.attackCooldown <= 0) {
+        const projectileAngle = Math.atan2((player.y + player.height/2) - (boss.y + boss.height/2), (player.x + player.width/2) - (boss.x + boss.width/2));
+        
+        if (game.currentWave === 10) {
+            for (let i = -1; i <= 1; i++) {
+                const spreadAngle = projectileAngle + i * 0.2;
+                const projectile = { x: boss.x + boss.width/2, y: boss.y + boss.height/2, vx: Math.cos(spreadAngle) * 5, vy: Math.sin(spreadAngle) * 5, size: 8 };
+                game.projectiles.push(projectile);
+            }
+            boss.attackCooldown = 120;
+        } 
+        else if (game.currentWave === 20) {
+            for (let i = -2; i <= 2; i++) {
+                const spreadAngle = projectileAngle + i * 0.15;
+                const projectile = { x: boss.x + boss.width/2, y: boss.y + boss.height/2, vx: Math.cos(spreadAngle) * 6, vy: Math.sin(spreadAngle) * 6, size: 10 };
+                game.projectiles.push(projectile);
+            }
+            boss.attackCooldown = 90;
+        }
+    }
+}
+
+function updateProjectiles() {
+    for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const p = game.projectiles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > canvas.width || p.y < 0 || p.y > canvas.height) {
+            game.projectiles.splice(i, 1);
+            continue;
+        }
+
+        if (player.invincibleTime <= 0 && p.x > player.x && p.x < player.x + player.width && p.y > player.y && p.y < player.y + player.height) {
+            player.health--;
+            player.invincibleTime = 60;
+            game.shake.intensity = 5;
+            game.projectiles.splice(i, 1);
+        }
+    }
+}
+
+function updateHearts() {
+    for (let i = game.hearts.length - 1; i >= 0; i--) {
+        const heart = game.hearts[i];
+        if (player.x < heart.x + heart.width && player.x + player.width > heart.x && player.y < heart.y + heart.height && player.y + player.height > heart.y) {
+            const healAmount = player.abilities.heal ? 2 : 1;
+            player.health = Math.min(player.maxHealth, player.health + healAmount);
+            game.hearts.splice(i, 1);
+            for (let j = 0; j < 5; j++) addParticle(player.x + player.width/2, player.y + player.height/2, 'heal');
+        }
+    }
+}
+
+function updateWaves() {
+    if (game.enemiesLeft <= 0 && (enemies.length === 0 && !game.boss)) {
+        if (game.currentWave === 20) {
+            game.gameStarted = false;
+            return;
+        }
+        
+        game.currentWave++;
+        
+        if (game.currentWave === 10 || game.currentWave === 20) {
+            game.isNight = false;
+            game.enemiesInWave = 1;
+            game.enemiesLeft = 1;
+            spawnBoss(game.currentWave);
+            document.getElementById('waveWarning').textContent = `BOSS INCOMING!`;
+        } else {
+            game.isNight = !game.isNight;
+            game.enemiesInWave = 5 + (game.currentWave - 1) * 3;
+            game.enemiesLeft = game.enemiesInWave;
+            game.enemiesSpawnedThisWave = 0;
+            document.getElementById('waveWarning').textContent = `WAVE ${game.currentWave} INCOMING!`;
+        }
+
+        game.waveStartTimer = 180;
+        document.getElementById('waveWarning').classList.add('show');
+        setTimeout(() => { document.getElementById('waveWarning').classList.remove('show'); }, 2000);
+    }
+    
+    if (game.waveStartTimer > 0) {
+        game.waveStartTimer--;
+    } else if (!game.boss && game.enemiesSpawnedThisWave < game.enemiesInWave && enemies.length < 8) {
+        if (game.time % (Math.max(30 - game.currentWave, 10)) === 0) {
+            spawnEnemy();
+            game.enemiesSpawnedThisWave++;
+        }
+    }
+}
+
+function addParticle(x, y, type) {
+    const particle = { x, y, vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, life: 60, maxLife: 60, type, size: Math.random() * 4 + 2 };
+    switch (type) {
+        case 'attack': particle.color = '#ffff00'; particle.glow = true; particle.life = 20; break;
+        case 'chargedAttack': particle.color = '#00ffff'; particle.glow = true; particle.life = 30; particle.size *= 1.5; break;
+        case 'megaAttack': particle.color = '#ff00ff'; particle.glow = true; particle.life = 40; particle.size *= 2; break;
+        case 'dash': particle.color = '#00ffff'; particle.glow = true; particle.life = 25; break;
+        case 'jump': particle.color = '#ffffff'; particle.life = 20; break;
+        case 'heal': particle.color = '#4caf50'; particle.glow = true; particle.vy -= 3; particle.life = 80; break;
+        case 'damage': particle.color = '#f44336'; particle.life = 30; break;
+        case 'enemyDeath': particle.color = '#9c27b0'; particle.glow = true; particle.life = 50; break;
+        case 'sacrifice': particle.color = '#ff1744'; particle.glow = true; particle.life = 100; particle.size *= 1.5; particle.vy -= 4; break;
+        case 'death_blood':
+            particle.color = '#8b0000';
+            particle.life = 120 + Math.random() * 100;
+            particle.maxLife = particle.life;
+            particle.size = 5 + Math.random() * 5;
+            particle.vx = (Math.random() - 0.5) * 10;
+            particle.vy = (Math.random() - 0.5) * 10;
+            break;
+    }
+    game.particles.push(particle);
+}
+
+function updateParticles() {
+    for (let i = game.particles.length - 1; i >= 0; i--) {
+        const p = game.particles[i];
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.98; p.vy *= 0.98; p.life--;
+        if(p.type === 'death_blood') p.vy += 0.1;
+        if (p.life <= 0) game.particles.splice(i, 1);
+    }
+}
+
+function updateCamera() {
+    if (game.shake.intensity > 0) {
+        game.shake.x = (Math.random() - 0.5) * game.shake.intensity;
+        game.shake.y = (Math.random() - 0.5) * game.shake.intensity;
+        game.shake.intensity *= 0.9;
+        if (game.shake.intensity < 0.1) game.shake.intensity = 0;
+    }
+}
+
+function drawBackground() {
+    const gradient = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, canvas.width/2);
+    if (game.isNight) {
+        gradient.addColorStop(0, '#0a0a2a');
+        gradient.addColorStop(1, '#00000a');
+    } else {
+        gradient.addColorStop(0, '#2a2a4e');
+        gradient.addColorStop(1, '#0a1a3e');
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < canvas.width; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+    for (let y = 0; y < canvas.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+}
+
+function drawCharacter(x, y, scale, isDead = false, color = '#4444ff') {
+    const w = player.width * scale;
+    const h = player.height * scale;
+    
+    ctx.save();
+    if (isDead) {
+        ctx.filter = 'saturate(0)';
+        ctx.globalAlpha = 0.5;
+    }
+
+    const px = Math.floor(x);
+    const py = Math.floor(y);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(px + 6 * scale, py + 8 * scale, 16 * scale, 24 * scale);
+    ctx.fillStyle = '#f0f0f0';
+    ctx.fillRect(px + 8 * scale, py, 12 * scale, 16 * scale);
+    ctx.fillStyle = '#cccccc';
+    ctx.fillRect(px + 4 * scale, py - 2 * scale, 4 * scale, 8 * scale);
+    ctx.fillRect(px + 20 * scale, py - 2 * scale, 4 * scale, 8 * scale);
+    ctx.fillStyle = '#ff0000';
+    ctx.fillRect(px + 10 * scale, py + 6 * scale, 2 * scale, 2 * scale);
+    ctx.fillRect(px + 16 * scale, py + 6 * scale, 2 * scale, 2 * scale);
+    
+    ctx.fillStyle = isDead ? '#555' : color;
+    const cloakSway = Math.sin(game.time * 0.1) * 2 * scale;
+    const cloakHeight = 20 * scale;
+    
+    ctx.beginPath();
+    ctx.moveTo(px + 4 * scale + cloakSway, py + 12 * scale);
+    ctx.lineTo(px + 24 * scale - cloakSway, py + 12 * scale);
+    ctx.lineTo(px + 18 * scale + cloakSway * 2, py + 12 * scale + cloakHeight);
+    ctx.lineTo(px + 10 * scale - cloakSway * 2, py + 12 * scale + cloakHeight);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawPlayer() {
+    ctx.save();
+    if (player.invincibleTime > 0) ctx.globalAlpha = 0.6;
+    if (player.chargeTime > 20) { ctx.shadowColor = player.abilities.megaAttack ? '#ff00ff' : '#00ffff'; ctx.shadowBlur = 20; }
+    const px = Math.floor(player.x + game.shake.x); const py = Math.floor(player.y + game.shake.y);
+    ctx.fillStyle = player.state === 'dashing' ? '#88ccff' : '#ffffff'; ctx.fillRect(px + 6, py + 8, 16, 24);
+    ctx.fillStyle = '#f0f0f0'; ctx.fillRect(px + 8, py, 12, 16);
+    ctx.fillStyle = '#cccccc'; ctx.fillRect(px + 4, py - 2, 4, 8); ctx.fillRect(px + 20, py - 2, 4, 8);
+    ctx.fillStyle = '#ff0000'; if (player.state === 'attacking') { ctx.fillRect(px + 10, py + 6, 8, 4); } else { ctx.fillRect(px + 10, py + 6, 2, 2); ctx.fillRect(px + 16, py + 6, 2, 2); }
+    ctx.fillStyle = '#4444ff'; const cloakSway = Math.sin(game.time * 0.1) * 2; const cloakHeight = player.state === 'running' ? 18 + Math.abs(Math.sin(game.time * 0.2)) * 4 : 20;
+    ctx.beginPath(); ctx.moveTo(px + 4 + cloakSway, py + 12); ctx.lineTo(px + 24 - cloakSway, py + 12); ctx.lineTo(px + 18 + cloakSway * 2, py + 12 + cloakHeight); ctx.lineTo(px + 10 - cloakSway * 2, py + 12 + cloakHeight); ctx.closePath(); ctx.fill();
+    if (player.state === 'attacking' || player.chargeTime > 0) { const mouseAngle = Math.atan2(mouse.y - (py + player.height/2), mouse.x - (px + player.width/2)); const weaponLength = player.chargeTime > 20 ? 35 : 25; const weaponX = px + player.width/2 + Math.cos(mouseAngle) * 15; const weaponY = py + player.height/2 + Math.sin(mouseAngle) * 15; const weaponEndX = weaponX + Math.cos(mouseAngle) * weaponLength; const weaponEndY = weaponY + Math.sin(mouseAngle) * weaponLength; ctx.strokeStyle = player.abilities.megaAttack && player.chargeTime > 20 ? '#ff00ff' : player.chargeTime > 20 ? '#00ffff' : '#ffff00'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(weaponX, weaponY); ctx.lineTo(weaponEndX, weaponEndY); ctx.stroke(); ctx.fillStyle = '#ffff00'; ctx.beginPath(); ctx.arc(weaponX, weaponY, 5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#bbbbbb'; ctx.fillRect(px + 2, py + 12, 6, 12); ctx.fillRect(px + 20, py + 12, 6, 12); ctx.fillRect(px + 8, py + 28, 4, 8); ctx.fillRect(px + 16, py + 28, 4, 8);
+    ctx.shadowBlur = 0; ctx.restore();
+}
+
+function drawBloodPools() {
+    ctx.fillStyle = '#8b0000';
+    ctx.save();
+    ctx.globalAlpha = 0.7;
+    for (const body of game.deadCompanions) {
+        ctx.beginPath();
+        ctx.moveTo(body.bloodPoolShape[0].x, body.bloodPoolShape[0].y);
+        for (let i = 1; i < body.bloodPoolShape.length; i++) {
+            ctx.lineTo(body.bloodPoolShape[i].x, body.bloodPoolShape[i].y);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function drawCompanions() {
+    for (const body of game.deadCompanions) {
+        drawCharacter(body.x, body.y, 0.6, true);
+    }
+    for (const companion of game.companions) {
+        if (companion.isAlive) {
+            drawCharacter(companion.x, companion.y, 0.6, false, companion.color);
+        }
+    }
+}
+
+function drawEnemies() {
+    for (let enemy of enemies) drawEnemy(enemy);
+}
+
+function drawEnemy(enemy) {
+    const ex = Math.floor(enemy.x + game.shake.x); const ey = Math.floor(enemy.y + game.shake.y);
+    switch (enemy.type) {
+        case 'shadow': ctx.fillStyle = '#666666'; ctx.fillRect(ex, ey, enemy.width, enemy.height); ctx.fillStyle = '#333333'; ctx.fillRect(ex + 2, ey + 2, enemy.width - 4, enemy.height - 4); ctx.fillStyle = '#ff0000'; ctx.fillRect(ex + 6, ey + 6, 4, 4); ctx.fillRect(ex + 14, ey + 6, 4, 4); break;
+        case 'wraith': ctx.fillStyle = '#ff00ff'; ctx.beginPath(); ctx.arc(ex + enemy.width/2, ey + enemy.height/2, enemy.width/2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffaaff'; ctx.beginPath(); ctx.arc(ex + enemy.width/2, ey + enemy.height/2, enemy.width/3, 0, Math.PI * 2); ctx.fill(); break;
+        case 'beast': ctx.fillStyle = '#ff6600'; ctx.fillRect(ex, ey + 8, enemy.width, enemy.height - 8); ctx.fillStyle = '#ff8800'; ctx.fillRect(ex + 4, ey, enemy.width - 8, 16); ctx.fillStyle = '#ffaa00'; for (let i = 0; i < 3; i++) ctx.fillRect(ex + i * 8 + 8, ey - 4, 4, 8); ctx.fillStyle = '#ffff00'; ctx.fillRect(ex + 8, ey + 4, 4, 4); ctx.fillRect(ex + 20, ey + 4, 4, 4); break;
+    }
+    if (enemy.health < enemy.maxHealth) { const hp = enemy.health / enemy.maxHealth; ctx.fillStyle = '#000000'; ctx.fillRect(ex, ey - 8, enemy.width, 4); ctx.fillStyle = hp > 0.5 ? '#00ff00' : '#ff0000'; ctx.fillRect(ex, ey - 8, enemy.width * hp, 4); }
+}
+
+function drawBoss() {
+    if (!game.boss) return;
+    const boss = game.boss;
+    const bx = Math.floor(boss.x + game.shake.x);
+    const by = Math.floor(boss.y + game.shake.y);
+    ctx.fillStyle = '#4a0072';
+    ctx.fillRect(bx, by, boss.width, boss.height);
+    ctx.fillStyle = '#ff00ff';
+    ctx.fillRect(bx + boss.width/2 - 10, by + 20, 20, 20);
+
+    const hp = boss.health / boss.maxHealth;
+    ctx.fillStyle = '#000000'; ctx.fillRect(bx, by - 12, boss.width, 8);
+    ctx.fillStyle = '#ff00ff'; ctx.fillRect(bx, by - 12, boss.width * hp, 8);
+}
+
+function drawBoss2() {
+    if (!game.boss) return;
+    const boss = game.boss;
+
+    // Add a subtle bobbing animation to make it feel more alive
+    const bobOffset = Math.sin(game.time * 0.05) * 5;
+
+    const bx = Math.floor(boss.x + game.shake.x);
+    const by = Math.floor(boss.y + game.shake.y + bobOffset);
+    const bw = boss.width;
+    const bh = boss.height;
+
+    ctx.save(); // Save context state before drawing boss
+
+    // 1. Add a menacing, pulsing aura
+    ctx.shadowColor = '#ff00ff'; // Bright magenta glow
+    ctx.shadowBlur = 20 + Math.sin(game.time * 0.1) * 5; // Pulsing glow effect
+
+    // 2. Draw intimidating horns (drawn first to be behind the body)
+    ctx.fillStyle = '#3c3c3c'; // Dark, charcoal color for horns
+    ctx.strokeStyle = '#2a2a2a';
+    ctx.lineWidth = 3;
+
+    // Left Horn
+    ctx.beginPath();
+    ctx.moveTo(bx + bw * 0.2, by + bh * 0.1);
+    ctx.quadraticCurveTo(bx - bw * 0.1, by - bh * 0.6, bx + bw * 0.15, by - bh * 0.9);
+    ctx.quadraticCurveTo(bx + bw * 0.3, by - bh * 0.5, bx + bw * 0.35, by + bh * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Right Horn
+    ctx.beginPath();
+    ctx.moveTo(bx + bw * 0.8, by + bh * 0.1);
+    ctx.quadraticCurveTo(bx + bw * 1.1, by - bh * 0.6, bx + bw * 0.85, by - bh * 0.9);
+    ctx.quadraticCurveTo(bx + bw * 0.7, by - bh * 0.5, bx + bw * 0.65, by + bh * 0.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // 3. Draw the main shadowy body
+    ctx.fillStyle = '#2d004d'; // A very dark purple, almost black
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + bw, by);
+    ctx.lineTo(bx + bw * 0.85, by + bh);
+    ctx.lineTo(bx + bw * 0.15, by + bh);
+    ctx.closePath();
+    ctx.fill();
+
+    // Add some jagged spikes at the bottom for a more chaotic look
+    ctx.fillStyle = '#4a0072';
+    ctx.beginPath();
+    ctx.moveTo(bx + bw * 0.15, by + bh);
+    ctx.lineTo(bx + bw * 0.3, by + bh * 1.2);
+    ctx.lineTo(bx + bw * 0.45, by + bh);
+    ctx.lineTo(bx + bw * 0.6, by + bh * 1.2);
+    ctx.lineTo(bx + bw * 0.75, by + bh);
+    ctx.lineTo(bx + bw * 0.85, by + bh);
+    ctx.closePath();
+    ctx.fill();
+
+
+    // 4. Draw a single, glowing, terrifying eye
+    const eyeX = bx + bw / 2;
+    const eyeY = by + bh * 0.4;
+    const eyeRadius = bw * 0.18;
+
+    // Create a glowing gradient for the eye
+    const eyeGradient = ctx.createRadialGradient(eyeX, eyeY, eyeRadius * 0.2, eyeX, eyeY, eyeRadius);
+    eyeGradient.addColorStop(0, '#ff99ff'); // Inner bright spot
+    eyeGradient.addColorStop(0.5, '#ff00ff'); // Main magenta color
+    eyeGradient.addColorStop(1, 'rgba(74, 0, 114, 0.5)'); // Fade to a transparent dark purple
+
+    ctx.fillStyle = eyeGradient;
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, eyeRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Draw a vertical slit pupil for a demonic look
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.beginPath();
+    ctx.ellipse(eyeX, eyeY, eyeRadius * 0.25, eyeRadius * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Clear shadow effect so it doesn't apply to the health bar
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+
+    // 5. Draw the Health Bar (with matching color scheme)
+    const hp = boss.health / boss.maxHealth;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(bx, by - 12, bw, 8);
+    ctx.fillStyle = '#ff00ff'; // Match the eye/aura color
+    ctx.fillRect(bx, by - 12, bw * hp, 8);
+
+    ctx.restore(); // Restore context to its pre-boss state
+}
+
+function drawProjectiles() {
+    ctx.fillStyle = '#ff00ff';
+    for (const p of game.projectiles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function drawHearts() {
+   ctx.fillStyle = '#ff4444'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+   for (const heart of game.hearts) {
+       const pulse = Math.sin((game.time - heart.spawnTime) * 0.1) * 2;
+       const size = heart.width + pulse; const centerX = heart.x + size / 2; const centerY = heart.y + size / 2; const scale = size / 2.5;
+       ctx.beginPath();
+       for (let x = -1; x <= 1; x += 0.01) { const xVal = Math.min(Math.max(x, -1), 1); const yVal = (Math.sqrt(Math.abs(xVal)) + Math.sqrt(1 - xVal * xVal)); const px = centerX + xVal * scale; const py = centerY - yVal * scale; if (x === -1) { ctx.moveTo(px, py); } else { ctx.lineTo(px, py); } }
+       for (let x = 1; x >= -1; x -= 0.01) { const xVal = Math.min(Math.max(x, -1), 1); const yVal = (Math.sqrt(Math.abs(xVal)) - Math.sqrt(1 - xVal * xVal)); const px = centerX + xVal * scale; const py = centerY - yVal * scale; ctx.lineTo(px, py); }
+       ctx.closePath(); ctx.fill(); ctx.stroke();
+   }
+}
+
+function drawParticles() {
+    for (let p of game.particles) {
+        const alpha = p.life / p.maxLife; ctx.globalAlpha = alpha;
+        const px = p.x + game.shake.x; const py = p.y + game.shake.y;
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(px, py, p.size * alpha, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+
+function drawAttackEffect() {
+    if (!player.attacking && player.chargeTime === 0) return;
+    const mouseAngle = Math.atan2(mouse.y - (player.y + player.height/2), mouse.x - (player.x + player.width/2));
+    const baseRange = player.abilities.megaAttack && player.chargeTime > 20 ? 150 : player.chargeTime > 20 ? 90 : 60;
+    const attackRange = baseRange + (player.chargeTime * 2);
+    const centerX = player.x + player.width/2 + Math.cos(mouseAngle) * 40 + game.shake.x;
+    const centerY = player.y + player.height/2 + Math.sin(mouseAngle) * 40 + game.shake.y;
+    ctx.globalAlpha = 0.3 + (player.chargeTime / 100) * 0.4;
+    if (player.abilities.megaAttack && player.chargeTime > 20) { ctx.strokeStyle = '#ff00ff'; ctx.lineWidth = 6; }
+    else if (player.chargeTime > 20) { ctx.strokeStyle = '#00ffff'; ctx.lineWidth = 4; }
+    else { ctx.strokeStyle = '#ffff00'; ctx.lineWidth = 2; }
+    ctx.beginPath(); ctx.arc(centerX, centerY, attackRange/2, 0, Math.PI * 2); ctx.stroke();
+    if (player.chargeTime > 20) {
+        const pulseSize = 10 + Math.sin(game.time * 0.5) * 5;
+        ctx.fillStyle = player.abilities.megaAttack ? 'rgba(255, 0, 255, 0.3)' : 'rgba(0, 255, 255, 0.3)';
+        ctx.beginPath(); ctx.arc(centerX, centerY, pulseSize, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+}
+
+function drawVision() {
+    if (!game.isNight) return;
+    ctx.save();
+    const visionRadius = 250;
+    const centerX = player.x + player.width / 2 + game.shake.x;
+    const centerY = player.y + player.height / 2 + game.shake.y;
+    const gradient = ctx.createRadialGradient(centerX, centerY, visionRadius - 50, centerX, centerY, visionRadius);
+    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 1)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+}
+
+function drawUI() {
+    const healthMasks = document.getElementById('healthMasks');
+    healthMasks.innerHTML = '';
+    for (let i = 0; i < player.maxHealth; i++) {
+        const mask = document.createElement('div');
+        mask.className = 'health-mask' + (i < player.health ? ' filled' : '');
+        healthMasks.appendChild(mask);
+    }
+    //document.getElementById('soulsCount').textContent = game.souls;
+    document.getElementById('killCount').textContent = game.kills;
+    document.getElementById('currentWave').textContent = game.currentWave;
+}
+
+function drawDeathScreen() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    drawBloodSplatter(canvas.width * 0.1, canvas.height * 0.2, 80);
+    drawBloodSplatter(canvas.width * 0.9, canvas.height * 0.1, 100);
+    drawBloodSplatter(canvas.width * 0.8, canvas.height * 0.9, 90);
+
+    ctx.fillStyle = '#ff4444';
+    ctx.font = '48px Courier New';
+    ctx.textAlign = 'center';
+    ctx.fillText('THE DARKNESS CONSUMED YOU', canvas.width/2, canvas.height/2 - 40);
+    
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '24px Courier New';
+    ctx.fillText(`Wave ${game.currentWave} • ${game.kills} Enemies Defeated`, canvas.width/2, canvas.height/2 + 20);
+    
+    ctx.font = '18px Courier New';
+    ctx.fillText('Refresh to sacrifice again', canvas.width/2, canvas.height/2 + 60);
+}
+
+function drawBloodSplatter(x, y, maxRadius) {
+    ctx.fillStyle = 'rgba(139, 0, 0, 0.6)';
+    for (let i = 0; i < 15; i++) {
+        const radius = Math.random() * maxRadius;
+        const angle = Math.random() * Math.PI * 2;
+        const offsetX = Math.cos(angle) * radius * Math.random();
+        const offsetY = Math.sin(angle) * radius * Math.random();
+        const splatterSize = 2 + Math.random() * (maxRadius / 5);
+        
+        ctx.beginPath();
+        ctx.arc(x + offsetX, y + offsetY, splatterSize, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
+
+function gameLoop() {
+    game.time++;
+    
+    if (game.gameStarted && backgroundMusic.paused) {
+        backgroundMusic.play().catch(e => console.log('Audio resume failed:', e));
+    }
+    
+    if (game.time > 0 && game.time % 900 === 0) {
+        spawnHeart();
+    }
+
+    if (!game.gameStarted) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#4caf50';
+        ctx.font = '48px Courier New';
+        ctx.textAlign = 'center';
+        if (player.maxHealth < 20) {
+            ctx.fillText('YOU HAVE CONQUERED THE SHADOWS...BUT AT WHAT COST', canvas.width/2, canvas.height/2 - 40);
+        } else {
+            ctx.fillText('YOU HAVE CONQUERED THE SHADOWS AND SAVED ALL OF YOUR COMPANIONS', canvas.width/2, canvas.height/2 - 40);
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '24px Courier New';
+        ctx.fillText(`Final Score: ${game.kills} Kills`, canvas.width/2, canvas.height/2 + 20);
+        return;
+    }
+
+    if (player.health <= 0) {
+        if (!player.isDead) {
+            player.isDead = true;
+            for(let i = 0; i < 40; i++) {
+                addParticle(player.x + player.width / 2, player.y + player.height / 2, 'death_blood');
+            }
+            game.shake.intensity = 15;
+        }
+        
+        updateParticles();
+        updateCamera();
+
+        drawBackground();
+        drawBloodPools();
+        drawEnemies();
+        drawCompanions();
+        drawParticles();
+        drawDeathScreen();
+        return;
+    }
+    
+    updatePlayer();
+    updateCompanions();
+    updateEnemies();
+    updateBoss();
+    updateProjectiles();
+    updateHearts();
+    updateWaves();
+    updateParticles();
+    updateCamera();
+    
+    drawBackground();
+    drawBloodPools();
+    drawParticles();
+    drawHearts();
+    drawAttackEffect();
+    drawEnemies();
+    if (game.boss) {
+        if (game.currentWave === 20) {
+            drawBoss2();
+        } else {
+            drawBoss();
+        }
+    }
+    drawProjectiles();
+    drawCompanions();
+    drawPlayer();
+    drawVision();
+    
+    drawUI();
+    
+    requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    player.x = Math.min(player.x, canvas.width - player.width);
+    player.y = Math.min(player.y, canvas.height - player.height);
+});
+
+window.addEventListener('load', () => {
+    startBackgroundMusic();
+    initializeCompanions();
+    spawnEnemy();
+    game.enemiesSpawnedThisWave = 1;
+    document.body.classList.add('loaded');
+    game.gameStarted = true;
+    gameLoop();
+});
+
+</script>
+</body>
+</html>
